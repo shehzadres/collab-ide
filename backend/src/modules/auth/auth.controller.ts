@@ -42,7 +42,7 @@ export class AuthController {
     try {
       const userId = req.user!.userId;
       await authService.logout(userId);
-      res.clearCookie(REFRESH_COOKIE, { path: "/", httpOnly: true, sameSite: "lax" });
+      res.clearCookie(REFRESH_COOKIE, this.refreshCookieOptions());
       res.status(204).send();
     } catch (err) {
       this.handleError(res, err);
@@ -58,12 +58,23 @@ export class AuthController {
     }
   }
 
+  private refreshCookieOptions() {
+    const isProduction = process.env.NODE_ENV === "production";
+
+    return {
+      httpOnly: true,
+      secure: isProduction,
+      // Vercel and Railway are different sites in production. Lax cookies
+      // are not sent on cross-site XHR/fetch requests, so refresh fails
+      // after the in-memory access token is lost on reload.
+      sameSite: isProduction ? ("none" as const) : ("lax" as const),
+      path: "/",
+    };
+  }
+
   private setRefreshCookie(res: Response, token: string) {
     res.cookie(REFRESH_COOKIE, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
+      ...this.refreshCookieOptions(),
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
   }
