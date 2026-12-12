@@ -1,6 +1,15 @@
 import { prisma } from "../../utils/prisma";
 import { CreateFileDto, UpdateFileDto, FileTreeNode } from "./files.types";
 
+function withUniqueSuffix(name: string, path: string, suffix: number) {
+  const slash = path.lastIndexOf("/");
+  const extensionIndex = name.lastIndexOf(".");
+  const stem = extensionIndex > 0 ? name.slice(0, extensionIndex) : name;
+  const extension = extensionIndex > 0 ? name.slice(extensionIndex) : "";
+  const nextName = `${stem}-${suffix}${extension}`;
+  const parentPath = slash >= 0 ? path.slice(0, slash + 1) : "";
+  return { name: nextName, path: `${parentPath}${nextName}` };
+}
 export class FilesService {
   async create(ownerId: string, dto: CreateFileDto) {
     if (!dto.name?.trim() || !dto.path?.trim() || !dto.sessionId?.trim()) {
@@ -17,17 +26,42 @@ export class FilesService {
       }
     }
 
-    return prisma.file.create({
-      data: {
-        name: dto.name.trim(),
-        path: dto.path,
-        isFolder: dto.isFolder,
-        parentId: dto.parentId ?? null,
-        sessionId: dto.sessionId,
-        content: dto.isFolder ? "" : dto.content ?? "",
-        ownerId,
-      },
-    });
+    const originalName = dto.name.trim();
+    const originalPath = dto.path.trim();
+    let candidate = { name: originalName, path: originalPath };
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      try {
+        return await prisma.file.create({
+          data: {
+            name: candidate.name,
+            path: candidate.path,
+            isFolder: dto.isFolder,
+            parentId: dto.parentId ?? null,
+            sessionId: dto.sessionId,
+            content: dto.isFolder ? "" : dto.content ?? "",
+            ownerId,
+          },
+        });
+      } catch (err) {
+        const isPathConflict =
+          typeof err === "object" && err !== null && "code" in err && err.code === "P2002";
+        if (!isPathConflict) throw err;
+
+        const siblings = await prisma.file.findMany({
+          where: { sessionId: dto.sessionId, parentId: dto.parentId ?? null },
+          select: { name: true },
+        });
+        const usedNames = new Set(siblings.map((file) => file.name));
+        let suffix = 2;
+        do {
+          candidate = withUniqueSuffix(originalName, originalPath, suffix);
+          suffix += 1;
+        } while (usedNames.has(candidate.name) && suffix < 1000);
+      }
+    }
+
+    throw new Error("Could not reserve a unique file name. Refresh the workspace and try again.");
   }
 
   async getTree(sessionId: string): Promise<FileTreeNode[]> {

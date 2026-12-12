@@ -68,6 +68,34 @@ async function request(path, { method = "GET", token, body } = {}) {
   return data;
 }
 
+async function testConcurrentFileCreation() {
+  const sessionId = randomUUID();
+  sessions.push(sessionId);
+  await request(`/api/files/tree/${sessionId}`, { token: accessToken });
+
+  const payload = {
+    name: "new-file.ts",
+    path: "/new-file.ts",
+    isFolder: false,
+    parentId: null,
+    sessionId,
+    content: "concurrent creation regression",
+  };
+  const results = await Promise.all([
+    request("/api/files", { method: "POST", token: accessToken, body: payload }),
+    request("/api/files", { method: "POST", token: accessToken, body: payload }),
+  ]);
+  const paths = results.map((result) => result.file?.path);
+  if (new Set(paths).size !== 2 || paths.some((path) => typeof path !== "string")) {
+    throw new Error(`Concurrent file creation did not reserve unique paths: ${JSON.stringify(results)}`);
+  }
+  console.log("PASS concurrent duplicate-name file creation reserves unique paths");
+
+  await request(`/api/files/${results[0].file.id}`, { method: "DELETE", token: accessToken });
+  const tree = await request(`/api/files/tree/${sessionId}`, { token: accessToken });
+  if (tree.tree.length !== 1) throw new Error("File deletion was not reflected in the refreshed tree");
+  console.log("PASS file deletion and refreshed tree state");
+}
 async function testRuntime(runtime) {
   const sessionId = randomUUID();
   sessions.push(sessionId);
@@ -199,6 +227,8 @@ async function run() {
   const profile = await request("/api/auth/me", { token: accessToken });
   if (profile.user?.id !== userId) throw new Error("Authenticated profile did not match");
   console.log("PASS authenticated profile");
+
+  await testConcurrentFileCreation();
 
   if (process.env.SMOKE_TERMINAL_ONLY !== "true") {
     for (const runtime of runtimes) {

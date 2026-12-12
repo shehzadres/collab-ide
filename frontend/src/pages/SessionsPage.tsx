@@ -16,6 +16,7 @@ import { useAuth } from "../hooks/useAuth";
 import { PROJECT_TEMPLATES, getTemplate } from "../lib/templates/templates";
 import { filesApi } from "../lib/api/files.api";
 import { executionApi } from "../lib/api/execution.api";
+import { DEMO_MODE } from "../lib/config/demoMode";
 
 const templateIcons = {
   blank: FolderOpen,
@@ -51,7 +52,7 @@ export default function SessionsPage() {
               content: file.content,
             });
           }
-          if (template.runtime) await executionApi.updateRuntime(sessionId, template.runtime);
+          if (template.runtime && !DEMO_MODE) await executionApi.updateRuntime(sessionId, template.runtime);
         }
       }
       navigate(`/workspace/${encodeURIComponent(sessionId)}`);
