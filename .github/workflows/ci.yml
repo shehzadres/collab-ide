@@ -68,6 +68,7 @@ jobs:
           POSTGRES_USER=user
           POSTGRES_PASSWORD=ci-password
           POSTGRES_DB=collab_ide
+          COLLAB_DATABASE_URL=postgresql://user:ci-password@postgres:5432/collab_ide?schema=public
           DOCKER_GID=$(stat -c '%g' /var/run/docker.sock)
           JWT_ACCESS_SECRET=ci-access-secret-with-more-than-32-characters-000000
           JWT_REFRESH_SECRET=ci-refresh-secret-with-more-than-32-characters-111111

@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("dotenv").config({ override: true });
 
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");

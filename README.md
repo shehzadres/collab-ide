@@ -142,7 +142,7 @@ This is the simplest way to run the complete application, including the Docker-b
    Copy-Item .env.example .env
    ```
 
-3. Edit `.env`. Replace the sample database password and both JWT secrets with unique local values. The JWT secrets must be different and at least 32 characters long. For this full-stack Compose setup, set `CLIENT_URL=http://localhost` because the browser opens the Nginx frontend on port 80. For the separate Vite development workflow below, use `CLIENT_URL=http://localhost:5173`.
+3. Edit `.env`. Replace the sample database password and both JWT secrets with unique local values. Keep `COLLAB_DATABASE_URL` aligned with the same PostgreSQL user, password, and database; it must use the Compose service host `postgres:5432`. Use a URL-safe database password or percent-encode reserved characters in the connection URL. The JWT secrets must be different and at least 32 characters long. For this full-stack Compose setup, set `CLIENT_URL=http://localhost` because the browser opens the Nginx frontend on port 80. For the separate Vite development workflow below, use `CLIENT_URL=http://localhost:5173`.
 
 4. Build and start the services:
 
@@ -233,6 +233,7 @@ Never commit real environment files. The examples below contain placeholders onl
 | `POSTGRES_USER` | Local PostgreSQL user |
 | `POSTGRES_PASSWORD` | Local PostgreSQL password; replace the sample |
 | `POSTGRES_DB` | Database name |
+| `COLLAB_DATABASE_URL` | Backend/migration connection string using the Compose hostname `postgres:5432`; keep credentials aligned with the PostgreSQL variables |
 | `DOCKER_GID` | Docker socket group ID on Linux; Docker Desktop commonly uses the default |
 | `JWT_ACCESS_SECRET` | Access-token signing secret, at least 32 characters in production |
 | `JWT_REFRESH_SECRET` | Refresh-token signing secret; must differ from the access secret |

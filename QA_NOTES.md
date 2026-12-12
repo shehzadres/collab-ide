@@ -1,3 +1,39 @@
+# Latest verification — 2026-12-12
+
+This section supersedes the earlier local verification caveats below. Historical deployment notes are retained as an audit trail.
+
+## Fixes applied
+
+- Fixed cross-user file-tree staleness in `frontend/src/hooks/useFileTree.ts`. Visible workspaces refresh file metadata every two seconds, refresh immediately when a tab becomes visible, and use a revision guard so an older in-flight fetch cannot overwrite a local create/rename/delete.
+- Replaced deprecated `ts-node-dev` with `tsx` for backend development and unit-test TypeScript loading. This removed the vulnerable transitive development dependency chain; backend and frontend `npm audit` now report zero vulnerabilities.
+- Corrected local smoke-test dotenv loading so the project `.env` is authoritative for Prisma instead of an unrelated inherited Windows `DATABASE_URL` environment variable.
+- Made the Docker Compose database URL explicit through `COLLAB_DATABASE_URL`, separating the internal `postgres:5432` connection from the host test connection. Updated `.env.example`, README setup instructions, and GitHub Actions CI environment accordingly.
+- Updated the local CORS allowlist to include both the Nginx origin (`http://localhost`) and Vite origin (`http://localhost:5173`).
+
+## Verification completed
+
+- Full local Docker Compose rebuild and startup succeeded. PostgreSQL and Redis are healthy; migration job exited successfully; backend and frontend return HTTP 200. The existing PostgreSQL volume was preserved.
+- Backend unit tests: 4 passed, 0 failed.
+- Root typecheck: passed for backend and frontend.
+- Root production build: passed. Vite still reports the Monaco chunk at approximately 2.30 MB raw / 598 KB gzip; it remains lazy-loaded.
+- `npm audit --prefix backend`: 0 vulnerabilities.
+- `npm audit --prefix frontend`: 0 vulnerabilities.
+- `npm run smoke:local`: passed registration and response sanitization, authenticated profile, Node/Python/Go/Shell execution and workspace resets, authenticated terminal WebSocket, terminal reset, logout, and cleanup.
+- `npm run smoke:collaboration`: all 16 checks passed, covering OWNER/EDITOR/VIEWER authorization, invite redemption and max-use enforcement, concurrent redemption, Yjs synchronization, viewer write rejection, recording/replay reconstruction, terminal authorization/revocation, concurrent owner creation/demotion, and last-owner protection.
+- Independent two-browser Edge acceptance: 11 checks passed. Separate owner/editor accounts registered, editor invite redeemed, file creation appeared in both Explorers, Monaco edits synchronized in both directions, file content survived editor reload, rename/delete/folder changes propagated to the other browser, command palette opened/closed, and both contexts reported zero page/console errors.
+- Temporary QA users, invites, files, memberships, workspace records, and test Docker containers were cleaned up. No `ws-*` test containers remain.
+- `git diff --check`: passed.
+
+## Deployment boundary and remaining limitations
+
+- These changes are local and uncommitted. They have not been pushed to GitHub or deployed to Vercel/Railway, so the public hosted frontend still runs its previously deployed build.
+- The hosted demo intentionally disables Docker-backed terminal, Run, and package installation. The local runtime tests do not imply those features are available on the hosted free-tier deployment; enabling them requires a Docker-capable execution host.
+- The Monaco bundle-size warning remains a non-blocking optimization item.
+- Public deployment baseline was checked: Vercel frontend root HTTP 200, Railway backend `/health` HTTP 200, unauthenticated `/api/auth/me` HTTP 401 as expected, and frontend-origin CORS preflight HTTP 204. Authenticated production browser workflows were not run against the old deployed build.
+- Production live-browser acceptance has not been repeated against a newly deployed build in this pass.
+
+---
+
 # Latest deployment verification — 2026-11-14
 
 This update supersedes older deployment-blocker statements later in this historical log. Earlier entries are retained as an audit trail.
