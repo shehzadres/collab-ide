@@ -11,8 +11,11 @@ export class AuthService {
     const email = dto.email.trim().toLowerCase();
     const username = dto.username.trim();
 
-    if (!email || !username || !dto.password || dto.password.length < 8) {
-      throw new Error("Invalid registration payload");
+    const passwordBytes = typeof dto.password === "string"
+      ? Buffer.byteLength(dto.password, "utf8")
+      : 0;
+    if (!email || !username || passwordBytes < 8 || passwordBytes > 72) {
+      throw new Error("Password must be between 8 and 72 UTF-8 bytes");
     }
 
     const passwordHash = await bcrypt.hash(dto.password, SALT_ROUNDS);
@@ -33,6 +36,9 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
+    if (typeof dto.password !== "string" || Buffer.byteLength(dto.password, "utf8") > 72) {
+      throw new Error("Invalid credentials");
+    }
     const email = dto.email.trim().toLowerCase();
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
