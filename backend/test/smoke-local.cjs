@@ -7,6 +7,10 @@ const WebSocket = require("ws");
 const prisma = new PrismaClient();
 const baseUrl = process.env.SMOKE_BASE_URL || "http://localhost:4000";
 const suffix = randomUUID();
+
+function websocketAuthProtocols(token) {
+  return ["collab-ide", `auth.${Buffer.from(token, "utf8").toString("base64url")}`];
+}
 const email = `collab-smoke-${suffix}@example.test`;
 const username = `collab-smoke-${suffix}`;
 const password = `Smoke-${randomUUID()}-Aa9!`;
@@ -158,8 +162,7 @@ async function testTerminalWebSocket() {
     const wsBaseUrl = baseUrl.replace(/^http/, "ws").replace("localhost", "127.0.0.1");
     const url = new URL("/terminal", wsBaseUrl);
     url.searchParams.set("sessionId", sessionId);
-    url.searchParams.set("token", accessToken);
-    const socket = new WebSocket(url);
+    const socket = new WebSocket(url, websocketAuthProtocols(accessToken));
     let markerSeen = false;
     let commandSent = false;
 
