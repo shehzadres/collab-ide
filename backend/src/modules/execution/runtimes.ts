@@ -22,6 +22,7 @@ export interface RuntimeDefinition {
   installCommand: (packages: string[]) => string[];
   /** Per-container memory limit; Go compilation needs a larger bounded budget. */
   memoryBytes: number;
+  env?: string[];
   /** File extensions this runtime is the default "Run" target for. */
   fileExtensions: string[];
 }
@@ -67,6 +68,7 @@ const RUNTIMES: Record<RuntimeId, RuntimeDefinition> = {
     runCommand: (path) => ["go", "run", workspacePath(path)],
     installCommand: (packages) => ["go", "get", ...packages],
     memoryBytes: 512 * 1024 * 1024,
+    env: ["GOMAXPROCS=1", "GOFLAGS=-p=1", "GOGC=50"],
     fileExtensions: [".go"],
   },
 };
