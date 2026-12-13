@@ -1,5 +1,5 @@
 import Docker from "dockerode";
-import { containerNameForSession } from "./container-name";
+import { containerNameForSession, legacyContainerNameForSession } from "./container-name";
 export { containerNameForSession } from "./container-name";
 import { logger } from "../../utils/logger";
 import { env } from "../../config/env";
@@ -116,7 +116,7 @@ export async function createOrAttachTerminalSession(opts: CreateOrAttachOptions)
       hijack: true,
     };
 
-    const existing = await findContainerByName(containerName);
+    const existing = await findOrMigrateContainer(opts.sessionId, containerName);
     if (existing) {
       const info = await existing.inspect();
       if (info.State.Running) {
@@ -234,6 +234,29 @@ async function findContainerByName(name: string): Promise<Docker.Container | nul
   }
 }
 
+async function findOrMigrateContainer(sessionId: string, containerName: string): Promise<Docker.Container | null> {
+  const current = await findContainerByName(containerName);
+  if (current) return current;
+
+  const legacyName = legacyContainerNameForSession(sessionId);
+  if (!legacyName || legacyName === containerName) return null;
+
+  const legacy = await findContainerByName(legacyName);
+  if (!legacy) return null;
+
+  try {
+    await legacy.rename({ name: containerName });
+    await workspaceService.setContainerName(sessionId, containerName);
+    logger.info(`Migrated legacy workspace container for session ${sessionId}`);
+    return legacy;
+  } catch (error) {
+    // Another backend replica may have completed the same rename first.
+    const migrated = await findContainerByName(containerName);
+    if (migrated) return migrated;
+    throw error;
+  }
+}
+
 /**
  * Ensures a persistent workspace container exists without opening a terminal
  * attachment or incrementing the active-terminal counter. HTTP Run/Install
@@ -246,7 +269,7 @@ export async function ensureWorkspaceContainer(opts: CreateOrAttachOptions): Pro
   try {
     const docker = getDocker();
     const containerName = containerNameForSession(opts.sessionId);
-    const existing = await findContainerByName(containerName);
+    const existing = await findOrMigrateContainer(opts.sessionId, containerName);
 
     if (existing) {
       const info = await existing.inspect();
