@@ -7,6 +7,10 @@ updates:
     open-pull-requests-limit: 5
     allow:
       - dependency-name: concurrently
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
     labels:
       - dependencies
 
