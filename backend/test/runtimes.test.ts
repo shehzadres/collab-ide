@@ -5,6 +5,7 @@ import {
   isValidRuntimeId,
   listRuntimes,
 } from "../src/modules/execution/runtimes";
+import { containerNameForSession } from "../src/modules/execution/docker.runner";
 
 test("registers all four supported execution runtimes", () => {
   assert.deepEqual(
@@ -53,4 +54,12 @@ test("validates runtime identifiers and falls back to shell for unknown values",
   assert.equal(isValidRuntimeId("python"), true);
   assert.equal(isValidRuntimeId("ruby"), false);
   assert.equal(getRuntime("unknown" as never).id, "shell");
+});
+
+test("generates collision-resistant container names from the full session id", () => {
+  const first = containerNameForSession("tenant/session");
+  const second = containerNameForSession("tenantsession");
+  assert.notEqual(first, second);
+  assert.equal(first, containerNameForSession("tenant/session"));
+  assert.match(first, /^ws-[a-zA-Z0-9_-]+-[a-f0-9]{24}$/);
 });
