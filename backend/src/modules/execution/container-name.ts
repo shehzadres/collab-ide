@@ -9,3 +9,8 @@ export function containerNameForSession(sessionId: string): string {
   const identity = createHash("sha256").update(sessionId, "utf8").digest("hex").slice(0, 24);
   return `ws-${readable}-${identity}`;
 }
+
+export function legacyContainerNameForSession(sessionId: string): string | null {
+  if (!/^[a-z0-9_-]{1,64}$/.test(sessionId)) return null;
+  return `ws-${sessionId}`;
+}
