@@ -70,3 +70,9 @@ test("migrates only unambiguous legacy session names", () => {
   assert.equal(legacyContainerNameForSession("A-session"), null);
   assert.equal(legacyContainerNameForSession("x".repeat(65)), null);
 });
+
+test("allocates enough bounded memory for Go compilation", () => {
+  assert.equal(getRuntime("go").memoryBytes, 512 * 1024 * 1024);
+  assert.equal(getRuntime("node").memoryBytes, 256 * 1024 * 1024);
+  assert.equal(getRuntime("python").memoryBytes, 256 * 1024 * 1024);
+});
