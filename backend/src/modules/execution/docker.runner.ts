@@ -1,5 +1,6 @@
 import Docker from "dockerode";
-import { createHash } from "node:crypto";
+import { containerNameForSession } from "./container-name";
+export { containerNameForSession } from "./container-name";
 import { logger } from "../../utils/logger";
 import { env } from "../../config/env";
 import { redis } from "../../utils/redis";
@@ -82,22 +83,6 @@ async function decrementActiveSessions(): Promise<void> {
     // negative, which would otherwise let unlimited sessions through.
     await redis.set(ACTIVE_SESSIONS_KEY, "0");
   }
-}
-
-function sanitizeSessionId(sessionId: string): string {
-  return sessionId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) || "session";
-}
-
-/**
- * Deterministic container name for a session's persistent workspace. Same
- * sessionId always maps to the same name, which is what lets any backend
- * replica find and reattach to the same container across reconnects — the
- * lookup goes through the shared Docker daemon, not this process's memory.
- */
-export function containerNameForSession(sessionId: string): string {
-  const readable = sanitizeSessionId(sessionId).slice(0, 32);
-  const identity = createHash("sha256").update(sessionId, "utf8").digest("hex").slice(0, 24);
-  return `ws-${readable}-${identity}`;
 }
 
 interface CreateOrAttachOptions {
