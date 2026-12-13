@@ -5,7 +5,7 @@ import {
   isValidRuntimeId,
   listRuntimes,
 } from "../src/modules/execution/runtimes";
-import { containerNameForSession } from "../src/modules/execution/container-name";
+import { containerNameForSession, legacyContainerNameForSession } from "../src/modules/execution/container-name";
 
 test("registers all four supported execution runtimes", () => {
   assert.deepEqual(
@@ -62,4 +62,11 @@ test("generates collision-resistant container names from the full session id", (
   assert.notEqual(first, second);
   assert.equal(first, containerNameForSession("tenant/session"));
   assert.match(first, /^ws-[a-zA-Z0-9_-]+-[a-f0-9]{24}$/);
+});
+
+test("migrates only unambiguous legacy session names", () => {
+  assert.equal(legacyContainerNameForSession("lowercase-session_123"), "ws-lowercase-session_123");
+  assert.equal(legacyContainerNameForSession("session/123"), null);
+  assert.equal(legacyContainerNameForSession("A-session"), null);
+  assert.equal(legacyContainerNameForSession("x".repeat(65)), null);
 });
