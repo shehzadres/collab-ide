@@ -5,7 +5,7 @@ import {
   isValidRuntimeId,
   listRuntimes,
 } from "../src/modules/execution/runtimes";
-import { containerNameForSession } from "../src/modules/execution/docker.runner";
+import { containerNameForSession } from "../src/modules/execution/container-name";
 
 test("registers all four supported execution runtimes", () => {
   assert.deepEqual(
