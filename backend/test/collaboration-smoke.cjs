@@ -11,6 +11,10 @@ const prisma = new PrismaClient();
 const baseUrl = process.env.SMOKE_BASE_URL || "http://localhost:4000";
 const wsBaseUrl = baseUrl.replace(/^http/, "ws").replace("localhost", "127.0.0.1");
 const suffix = randomUUID();
+
+function websocketAuthProtocols(token) {
+  return ["collab-ide", `auth.${Buffer.from(token, "utf8").toString("base64url")}`];
+}
 const createdUsers = [];
 const sessionIds = [randomUUID(), randomUUID()];
 const sockets = [];
@@ -52,7 +56,7 @@ async function createUser(label) {
 function connectYjs(sessionId, token, doc) {
   return new Promise((resolve, reject) => {
     const provider = new WebsocketProvider(wsBaseUrl + "/ws", sessionId, doc, {
-      params: { token },
+      protocols: websocketAuthProtocols(token),
       WebSocketPolyfill: WebSocket,
       disableBc: true,
       maxBackoffTime: 1000,
@@ -88,8 +92,7 @@ async function expectTerminalDenied(sessionId, token) {
   await new Promise((resolve, reject) => {
     const url = new URL("/terminal", wsBaseUrl);
     url.searchParams.set("sessionId", sessionId);
-    url.searchParams.set("token", token);
-    const socket = new WebSocket(url);
+    const socket = new WebSocket(url, websocketAuthProtocols(token));
     sockets.push(socket);
     let denialSeen = false;
     const timer = setTimeout(() => {
@@ -119,8 +122,7 @@ async function expectTerminalAllowed(sessionId, token) {
     const marker = "COLLAB_EDITOR_TERMINAL_" + suffix.slice(0, 8);
     const url = new URL("/terminal", wsBaseUrl);
     url.searchParams.set("sessionId", sessionId);
-    url.searchParams.set("token", token);
-    const socket = new WebSocket(url);
+    const socket = new WebSocket(url, websocketAuthProtocols(token));
     sockets.push(socket);
     let markerSeen = false;
     let commandSent = false;
@@ -161,8 +163,7 @@ async function openEditorTerminal(sessionId, token) {
   return new Promise((resolve, reject) => {
     const url = new URL("/terminal", wsBaseUrl);
     url.searchParams.set("sessionId", sessionId);
-    url.searchParams.set("token", token);
-    const socket = new WebSocket(url);
+    const socket = new WebSocket(url, websocketAuthProtocols(token));
     sockets.push(socket);
     const timer = setTimeout(() => {
       socket.terminate();
