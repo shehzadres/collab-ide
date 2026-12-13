@@ -50,7 +50,7 @@ jobs:
       - name: Build backend and frontend
         run: npm run build
       - name: Create dependency review branch
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: automation/root-concurrently-security-update
