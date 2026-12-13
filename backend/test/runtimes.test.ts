@@ -73,6 +73,7 @@ test("migrates only unambiguous legacy session names", () => {
 
 test("allocates enough bounded memory for Go compilation", () => {
   assert.equal(getRuntime("go").memoryBytes, 512 * 1024 * 1024);
+  assert.deepEqual(getRuntime("go").env, ["GOMAXPROCS=1", "GOFLAGS=-p=1", "GOGC=50"]);
   assert.equal(getRuntime("node").memoryBytes, 256 * 1024 * 1024);
   assert.equal(getRuntime("python").memoryBytes, 256 * 1024 * 1024);
 });
