@@ -1,4 +1,5 @@
 import Docker from "dockerode";
+import { createHash } from "node:crypto";
 import { logger } from "../../utils/logger";
 import { env } from "../../config/env";
 import { redis } from "../../utils/redis";
@@ -94,7 +95,9 @@ function sanitizeSessionId(sessionId: string): string {
  * lookup goes through the shared Docker daemon, not this process's memory.
  */
 export function containerNameForSession(sessionId: string): string {
-  return `ws-${sanitizeSessionId(sessionId)}`;
+  const readable = sanitizeSessionId(sessionId).slice(0, 32);
+  const identity = createHash("sha256").update(sessionId, "utf8").digest("hex").slice(0, 24);
+  return `ws-${readable}-${identity}`;
 }
 
 interface CreateOrAttachOptions {
