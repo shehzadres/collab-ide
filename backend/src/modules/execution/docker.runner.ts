@@ -153,6 +153,7 @@ export async function createOrAttachTerminalSession(opts: CreateOrAttachOptions)
       OpenStdin: true,
       StdinOnce: false,
       Cmd: runtimeDef.shellCmd,
+      Env: runtimeDef.env ?? [],
       HostConfig: {
         Memory: runtimeDef.memoryBytes,
         MemorySwap: runtimeDef.memoryBytes,
@@ -298,9 +299,10 @@ export async function ensureWorkspaceContainer(opts: CreateOrAttachOptions): Pro
       OpenStdin: true,
       StdinOnce: false,
       Cmd: runtimeDef.shellCmd,
+      Env: runtimeDef.env ?? [],
       HostConfig: {
-        Memory: 256 * 1024 * 1024,
-        MemorySwap: 256 * 1024 * 1024,
+        Memory: runtimeDef.memoryBytes,
+        MemorySwap: runtimeDef.memoryBytes,
         NanoCpus: 500_000_000,
         NetworkMode: opts.networkEnabled ? "bridge" : "none",
         AutoRemove: false,
