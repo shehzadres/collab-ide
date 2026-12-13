@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { WebsocketProvider } from "y-websocket";
+import { createWebSocketAuthProtocols } from "../websocketAuth";
 
 interface ProviderEntry {
   provider: WebsocketProvider;
@@ -14,7 +15,7 @@ export function getYProvider(roomId: string, doc: Y.Doc, token: string): Websock
   let entry = providers.get(roomId);
   if (!entry) {
     const provider = new WebsocketProvider(WS_URL, roomId, doc, {
-      params: { token },
+      protocols: createWebSocketAuthProtocols(token),
       connect: true,
     });
     entry = { provider, refCount: 0 };
