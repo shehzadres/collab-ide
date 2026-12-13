@@ -22,8 +22,8 @@ jobs:
           cache: npm
       - name: Install current root dependencies
         run: npm ci
-      - name: Upgrade concurrently to the supported major
-        run: npm install concurrently@10.1.0 --save-dev
+      - name: Upgrade concurrently to the patched Node 20-compatible release
+        run: npm install concurrently@9.2.1 --save-dev
       - name: Verify root lockfile
         run: npm ci
       - name: Verify concurrently CLI
@@ -55,10 +55,10 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: automation/root-concurrently-security-update
           delete-branch: true
-          commit-message: "fix(deps): upgrade concurrently to patched major"
+          commit-message: "fix(deps): upgrade concurrently to patched Node 20-compatible release"
           title: "fix(deps): upgrade concurrently to patched major"
           body: |
-            Upgrades the root concurrently CLI from v8 to v10 to remove the critical root dependency advisory.
+            Upgrades the root concurrently CLI from v8 to the patched v9.2.1 release, preserving the repository's Node.js 20 runtime compatibility while removing the root dependency advisory.
 
             The workflow verifies root/backend/frontend installation and audits, backend tests, TypeScript checks, and production builds before pushing the branch.
           labels: dependencies,security
