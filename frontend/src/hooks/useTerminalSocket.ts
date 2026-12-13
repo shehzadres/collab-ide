@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useAuthStore } from "../store/authStore";
 import { TerminalServerMessage } from "../types/terminal.types";
+import { createWebSocketAuthProtocols } from "../lib/websocketAuth";
 
 const WS_URL = import.meta.env.VITE_TERMINAL_WS_URL || `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/terminal`;
 
@@ -16,7 +17,7 @@ export function useTerminalSocket(sessionId: string, onOutput: (data: string) =>
   useEffect(() => {
     if (!accessToken) return;
 
-    const ws = new WebSocket(`${WS_URL}?sessionId=${encodeURIComponent(sessionId)}&token=${encodeURIComponent(accessToken)}`);
+    const ws = new WebSocket(`${WS_URL}?sessionId=${encodeURIComponent(sessionId)}`, createWebSocketAuthProtocols(accessToken));
     wsRef.current = ws;
     readyRef.current = false;
     pendingInputRef.current = [];
