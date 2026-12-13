@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../../utils/prisma";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../../utils/jwt";
 import { RegisterDto, LoginDto, AuthTokens } from "./auth.types";
+import { hashRefreshToken } from "../../utils/refresh-token";
 
 const SALT_ROUNDS = 10;
 
@@ -60,9 +61,10 @@ export class AuthService {
     // (same cookie) could read the old token as still valid after the first
     // call had already rotated it, corrupting whichever response the
     // browser applied last.
+    const presentedHash = hashRefreshToken(token);
     const updated = await prisma.user.updateMany({
-      where: { id: payload.userId, refreshToken: token },
-      data: { refreshToken: tokens.refreshToken },
+      where: { id: payload.userId, refreshToken: { in: [presentedHash, token] } },
+      data: { refreshToken: hashRefreshToken(tokens.refreshToken) },
     });
     if (updated.count === 0) throw new Error("Invalid refresh token");
 
@@ -88,7 +90,10 @@ export class AuthService {
   }
 
   private async storeRefreshToken(userId: string, refreshToken: string) {
-    await prisma.user.update({ where: { id: userId }, data: { refreshToken } });
+    await prisma.user.update({
+      where: { id: userId },
+      data: { refreshToken: hashRefreshToken(refreshToken) },
+    });
   }
 
   private sanitize(user: { passwordHash: string; refreshToken: string | null; [k: string]: unknown }) {
