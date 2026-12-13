@@ -20,7 +20,7 @@ model User {
   username      String             @unique
   passwordHash  String
   role          Role               @default(EDITOR)
-  refreshToken  String?
+  refreshToken  String?           // SHA-256 digest of the current refresh token
   files         File[]
   recordings    SessionRecording[]
   memberships   SessionMember[]
