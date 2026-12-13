@@ -5,6 +5,7 @@ import * as Y from "yjs";
 import { messageYjsSyncStep1, messageYjsSyncStep2, messageYjsUpdate } from "y-protocols/sync";
 import { setupWSConnection, docs } from "y-websocket/bin/utils";
 import { verifyAccessToken } from "../../utils/jwt";
+import { extractWebSocketToken } from "../../utils/websocket-auth";
 import { sessionsService } from "../sessions/sessions.service";
 import { permissionsService } from "../permissions/permissions.service";
 import { onMembershipChanged } from "../permissions/membership.events";
@@ -120,7 +121,11 @@ function wrapReadOnlySocket(ws: WebSocket): WebSocket {
 }
 
 export function createYjsServer(): WebSocketServer {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_YJS_PAYLOAD });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: MAX_YJS_PAYLOAD,
+    handleProtocols: (protocols) => protocols.has("collab-ide") ? "collab-ide" : false,
+  });
 
   wss.on("connection", async (ws: WebSocket, req: IncomingMessage) => {
     const roomId = extractRoomId(req);
@@ -155,8 +160,7 @@ export function createYjsServer(): WebSocketServer {
       if (connections?.size === 0) activeConnections.delete(roomId);
     });
 
-    const url = new URL(req.url || "", "http://localhost");
-    const token = url.searchParams.get("token") || "";
+    const token = extractWebSocketToken(req.headers["sec-websocket-protocol"]) || "";
     let isReadOnly = false;
     let connectedUserId = "";
     try {
@@ -236,8 +240,7 @@ export function createYjsServer(): WebSocketServer {
 
 export function authenticateYjsUpgrade(req: IncomingMessage): boolean {
   try {
-    const url = new URL(req.url || "", "http://localhost");
-    const token = url.searchParams.get("token");
+    const token = extractWebSocketToken(req.headers["sec-websocket-protocol"]);
     if (!token) return false;
     verifyAccessToken(token);
     return true;
