@@ -12,7 +12,7 @@
     "prisma:migrate": "prisma migrate deploy",
     "prisma:generate": "prisma generate",
     "postinstall": "prisma generate",
-    "test": "node --import tsx --test test/runtimes.test.ts",
+    "test": "node --import tsx --test test/*.test.ts",
     "smoke:local": "node test/smoke-local.cjs",
     "smoke:collaboration": "node test/collaboration-smoke.cjs"
   },
