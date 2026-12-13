@@ -154,8 +154,8 @@ export async function createOrAttachTerminalSession(opts: CreateOrAttachOptions)
       StdinOnce: false,
       Cmd: runtimeDef.shellCmd,
       HostConfig: {
-        Memory: 256 * 1024 * 1024,
-        MemorySwap: 256 * 1024 * 1024,
+        Memory: runtimeDef.memoryBytes,
+        MemorySwap: runtimeDef.memoryBytes,
         NanoCpus: 500_000_000,
         NetworkMode: opts.networkEnabled ? "bridge" : "none",
         AutoRemove: false,
