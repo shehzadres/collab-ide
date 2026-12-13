@@ -11,6 +11,7 @@ import { workspaceService } from "../modules/execution/workspace.service";
 import { TerminalClientMessage } from "../modules/execution/execution.types";
 import { sessionsService } from "../modules/sessions/sessions.service";
 import { verifyAccessToken } from "../utils/jwt";
+import { extractWebSocketToken } from "../utils/websocket-auth";
 import { logger } from "../utils/logger";
 import { env } from "../config/env";
 import { permissionsService } from "../modules/permissions/permissions.service";
@@ -33,7 +34,11 @@ onMembershipChanged((sessionId, userId) => {
 });
 
 export function attachTerminalSocket(httpServer: HttpServer, path = "/terminal") {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_INPUT_BYTES });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: MAX_INPUT_BYTES,
+    handleProtocols: (protocols) => protocols.has("collab-ide") ? "collab-ide" : false,
+  });
 
   httpServer.on("upgrade", (req, socket, head) => {
     if (!req.url?.startsWith(path)) return;
@@ -47,8 +52,7 @@ export function attachTerminalSocket(httpServer: HttpServer, path = "/terminal")
       return;
     }
 
-    const url = new URL(req.url, "http://localhost");
-    const token = url.searchParams.get("token");
+    const token = extractWebSocketToken(req.headers["sec-websocket-protocol"]);
 
     try {
       if (!token) throw new Error("Missing token");
@@ -77,7 +81,7 @@ export function attachTerminalSocket(httpServer: HttpServer, path = "/terminal")
     }
 
     try {
-      const token = url.searchParams.get("token") || "";
+      const token = extractWebSocketToken(req.headers["sec-websocket-protocol"]) || "";
       const payload = verifyAccessToken(token);
       connectedUserId = payload.userId;
       await permissionsService.ensureMembership(sessionId, payload.userId, "VIEWER");
