@@ -93,7 +93,10 @@ flowchart LR
 
 - The editor uses Yjs CRDT updates to merge concurrent changes.
 - REST and WebSocket endpoints share the backend HTTP server.
-- Access tokens are held in frontend memory; refresh tokens use an HTTP-only cookie.
+- Access tokens are held in frontend memory; refresh tokens use an HTTP-only cookie and are stored in PostgreSQL only as SHA-256 digests.
+- Yjs and terminal WebSocket connections carry the access token in a negotiated authentication subprotocol rather than a query-string parameter.
+- Docker workspace names include a hash of the full session ID to prevent sanitized-name collisions; safe legacy lowercase session names are migrated on reconnect.
+- Runtime memory limits are bounded per language, with a larger 512 MiB budget for Go compilation.
 - The Docker execution environment is separate from the browser editor and is disabled in demo mode.
 
 ## Technology
