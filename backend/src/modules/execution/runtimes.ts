@@ -20,6 +20,8 @@ export interface RuntimeDefinition {
   runCommand: (entryFilePath: string) => string[];
   /** Package manager install command, given a list of package names. */
   installCommand: (packages: string[]) => string[];
+  /** Per-container memory limit; Go compilation needs a larger bounded budget. */
+  memoryBytes: number;
   /** File extensions this runtime is the default "Run" target for. */
   fileExtensions: string[];
 }
@@ -34,6 +36,7 @@ const RUNTIMES: Record<RuntimeId, RuntimeDefinition> = {
     installCommand: () => {
       throw new Error("The shell runtime has no package manager — use node or python instead.");
     },
+    memoryBytes: 256 * 1024 * 1024,
     fileExtensions: [".sh"],
   },
   node: {
@@ -43,6 +46,7 @@ const RUNTIMES: Record<RuntimeId, RuntimeDefinition> = {
     shellCmd: ["/bin/sh"],
     runCommand: (path) => ["node", workspacePath(path)],
     installCommand: (packages) => ["npm", "install", "--no-audit", "--no-fund", ...packages],
+    memoryBytes: 256 * 1024 * 1024,
     fileExtensions: [".js", ".mjs", ".cjs"],
   },
   python: {
@@ -52,6 +56,7 @@ const RUNTIMES: Record<RuntimeId, RuntimeDefinition> = {
     shellCmd: ["/bin/sh"],
     runCommand: (path) => ["python3", workspacePath(path)],
     installCommand: (packages) => ["pip", "install", "--user", ...packages],
+    memoryBytes: 256 * 1024 * 1024,
     fileExtensions: [".py"],
   },
   go: {
@@ -61,6 +66,7 @@ const RUNTIMES: Record<RuntimeId, RuntimeDefinition> = {
     shellCmd: ["/bin/sh"],
     runCommand: (path) => ["go", "run", workspacePath(path)],
     installCommand: (packages) => ["go", "get", ...packages],
+    memoryBytes: 512 * 1024 * 1024,
     fileExtensions: [".go"],
   },
 };
